@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Indic Keyboard demo</title>
+<meta name="claude:search" content="Browser demo of an Indic keyboard. Tap the on-screen keyboard or use a physical one to type Roman letters and watch them become Devanagari (Hindi, Sanskrit, Vedic accents), or type with a Devanagari layout. Switch between an Android Gboard Material You look and an iOS keyboard look, with light, dark and system themes, key pop-ups, ripple effects and voice typing where the browser allows it.">
+<style>
+:root{--bg:#f1f2f8;--panel:#fff;--ink:#15171f;--dim:#686e84;--acc:#3f51d8;--line:#dcdeea;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101219;--panel:#1b1e29;--ink:#eceefa;--dim:#9298b3;--acc:#9fb4ff;--line:#2c3045;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101219;--panel:#1b1e29;--ink:#eceefa;--dim:#9298b3;--acc:#9fb4ff;--line:#2c3045;color-scheme:dark}
+/* keyboard tokens: Android (Gboard / Material You) is the default */
+:root{--kbbg:light-dark(#e9ebf3,#1f2127);--key:light-dark(#fff,#3b3e49);--fn:light-dark(#d6dae7,#2b2e37);--ktx:light-dark(#15171f,#e8eaf3);--ksh:none;--kr:10px;--kgap:6px;--kh:52px;--ksz:1.35rem;
+--ent:light-dark(#c4d4ff,#a9c1ff);--entx:light-dark(#0a1a52,#0a1f66);--div:light-dark(#cdd1e1,#3b3e49);--hint:light-dark(#6a7088,#a0a5bd);
+--kf:"Google Sans",Roboto,system-ui,"Noto Sans Devanagari",sans-serif;--dockbg:var(--kbbg);--blur:none}
+:root[data-ui="ios"]{--kbbg:light-dark(rgba(209,212,220,.88),rgba(46,46,50,.86));--key:light-dark(#fff,#6f6f74);--fn:light-dark(#aeb3bf,#46464b);--ktx:light-dark(#000,#fff);
+--ksh:0 1px 0 light-dark(#8b8e96,#0a0a0b);--kr:5px;--kh:44px;--ksz:1.42rem;--ent:var(--fn);--entx:var(--ktx);--div:light-dark(rgba(60,60,67,.3),rgba(255,255,255,.22));
+--kf:-apple-system,"SF Pro Text",system-ui,"Noto Sans Devanagari",sans-serif;--dockbg:var(--kbbg);--blur:blur(28px) saturate(1.8)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Noto Sans Devanagari",sans-serif;min-height:100dvh}
+[hidden]{display:none!important}
+.app{max-width:600px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+.top{padding:12px 12px 0}
+h1{font-size:1.15rem;margin:0 0 8px;font-weight:700}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+summary{cursor:pointer;font-weight:600;font-size:.95rem}
+.set{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:10px}
+.set label{font-size:.88rem;color:var(--dim)}
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:2px;gap:2px}
+.seg button{flex:1;font:inherit;font-size:.86rem;border:0;border-radius:8px;padding:6px 4px;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--bg);font-weight:600}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mid{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:140px}
+#out{flex:1;min-height:110px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:1.5rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
+#out.empty::before{content:attr(data-ph);color:var(--dim);font-size:1.1rem}
+#out u{text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:5px}
+#out i{display:inline-block;width:2px;height:1.2em;background:var(--acc);vertical-align:text-bottom;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.ex{display:flex;flex-wrap:wrap;gap:6px}
+.ex button{font:inherit;font-size:.85rem;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.note{color:var(--dim);font-size:.82rem;margin:0}
+.dock{position:sticky;bottom:0;background:var(--dockbg);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);font-family:var(--kf);border-top:1px solid var(--div)}
+.strip{display:flex;height:44px;align-items:stretch}
+.slot{flex:1;min-width:0;border:0;border-left:1px solid var(--div);background:transparent;color:var(--ktx);font:inherit;font-size:1.1rem;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.slot:first-child{border-left:0}
+.slot:disabled{cursor:default}
+.slot.main{font-weight:600}
+.slot.idle{color:var(--hint);font-size:.92rem}
+.mic{width:48px;flex:none;border:0;background:transparent;color:var(--hint);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#kb{position:relative;padding:6px 4px 8px;display:flex;flex-direction:column;gap:calc(var(--kgap) + 4px);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+:root[data-ui="ios"] #kb{gap:12px}
+.row{display:flex;gap:var(--kgap)}
+.row.pad{padding:0 5%}
+.key{position:relative;overflow:hidden;flex:1;min-width:0;height:var(--kh);border:0;border-radius:var(--kr);background:var(--key);color:var(--ktx);font:inherit;font-size:var(--ksz);box-shadow:var(--ksh);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.key.fn{background:var(--fn);flex:1.5;font-size:1rem}
+.key.sp{flex:5;font-size:.95rem;color:var(--hint)}
+.key.ent{background:var(--ent);color:var(--entx);flex:1.6;font-size:1.05rem}
+:root:not([data-ui="ios"]) .key.ent{border-radius:calc(var(--kh)/2)}
+.key.on{background:var(--ktx);color:var(--key)}
+.key.dv{font-size:1.3rem}
+.key sup{position:absolute;top:3px;right:6px;font-size:.62rem;color:var(--hint);line-height:1}
+.key svg{pointer-events:none}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.18;transform:scale(0);animation:rp .45s ease-out forwards;pointer-events:none}
+@keyframes rp{to{transform:scale(1);opacity:0}}
+.pop{position:absolute;z-index:5;transform:translate(-50%,-100%);min-width:48px;height:62px;padding:0 10px;display:flex;align-items:center;justify-content:center;background:var(--key);color:var(--ktx);font-size:2rem;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.28);pointer-events:none}
+:root[data-ui="ios"] .pop{min-width:56px;height:72px;font-size:2.3rem;border-radius:10px;background:light-dark(#fff,#7b7b80)}
+.ib{width:44px;flex:none;border:0;background:transparent;color:var(--hint);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ib[aria-pressed="true"]{color:var(--acc)}
+.panel{height:268px;overflow:auto;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.panel h3{flex:1 1 100%;margin:0;font-size:.85rem;font-weight:500;color:var(--hint)}
+.chip{font:inherit;font-size:1.15rem;color:var(--ktx);background:var(--key);border:0;border-radius:var(--kr);padding:8px 14px;box-shadow:var(--ksh);cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.tile{font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border:0;border-radius:14px;background:var(--key);color:var(--ktx);cursor:pointer;font-size:.92rem;box-shadow:var(--ksh)}
+.tile b{font-size:1.45rem;font-weight:400}
+.tile small{color:var(--hint);font-size:.76rem;min-height:1em}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:0 22px 6px;height:38px;color:var(--ktx)}
+.bar button{border:0;background:transparent;color:inherit;cursor:pointer;width:44px;height:34px;display:flex;align-items:center;justify-content:center}
+#kb.compact{gap:6px}
+#kb.compact .key{height:42px}
+#kb.compact .key.tab{height:32px;font-size:.88rem;background:transparent;box-shadow:none;color:var(--hint)}
+#kb.compact .key.tab.on{background:var(--key);color:var(--ktx);box-shadow:var(--ksh)}
+.vbar{display:flex;gap:5px;overflow-x:auto;padding:0 2px 2px}
+.vbar .key{flex:0 0 40px;height:34px;font-size:1.1rem}
+@media (prefers-reduced-motion:reduce){.rip{display:none}#out i{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top">
+<h1>इंडिक कीबोर्ड: ऑनलाइन डेमो</h1>
+<details open><summary>सेटिंग</summary>
+<div class="set">
+<label>शैली</label><div class="seg" id="s-ui"></div>
+<label>थीम</label><div class="seg" id="s-theme"></div>
+<label>लेआउट</label><div class="seg" id="s-layout"></div>
+<label>भाषा</label><div class="seg" id="s-mode"></div>
+<label>भाषा बटन</label><div class="seg" id="s-globe"></div>
+<label>डबल-टैप</label><div class="seg" id="s-dbl"></div>
+<label>वैदिक पंक्ति</label><div class="seg" id="s-ved"></div>
+</div></details>
+</div>
+<div class="mid">
+<div id="out" class="empty" data-ph="यहाँ लिखें…"></div>
+<div class="ex" id="ex"></div>
+<p class="note">रोमन में वैदिक स्वर पिनयिन की तरह लिखें: अक्षर के बाद &#39; = ॑, &#39;&#39; = ᳚, &#39;&#39;&#39; = ᳛, ` = ॒। संस्कृत चुनने पर ऊपर वैदिक चिह्नों की पंक्ति अपने-आप आती है।</p>
+<p class="note">यह ब्राउज़र डेमो है और इसमें सरल जावास्क्रिप्ट इंजन है। असली ऐप में Rust इंजन होगा, जिसमें सुझाव और सीखने की सुविधा भी रहेगी।</p>
+</div>
+<div class="dock"><div class="strip" id="strip"></div><div class="panel" id="panel" hidden></div><div id="kb"></div><div class="bar" id="bar" hidden></div></div>
+</div>
+<script>
+const V=`aa आ ा,ai ऐ ै,au औ ौ,a अ -,ii ई ी,ee ई ी,i इ ि,uu ऊ ू,oo ऊ ू,u उ ु,e ए े,o ओ ो,A आ ा,I ई ी,U ऊ ू,RRi ऋ ृ,RRI ॠ ॄ,LLi ऌ ॢ`;
+const C=`ksh क्ष,x क्ष,jny ज्ञ,GY ज्ञ,gy ज्ञ,kh ख,gh घ,chh छ,ch च,Ch छ,jh झ,Th ठ,Dh ढ,th थ,dh ध,ph फ,bh भ,sh श,Sh ष,N^ ङ,~n ञ,k क,g ग,c क,j ज,T ट,D ड,N ण,t त,d द,n न,p प,b ब,m म,y य,r र,l ल,v व,w व,s स,h ह,L ळ`;
+const NK=[['Rh','ढ'],['R','ड'],['q','क'],['z','ज'],['f','फ']];
+const M=[['M','ं'],['.n','ं'],['.N','ँ'],['H','ः']];
+const X=[["'",'\u0951'],["''",'\u1cda'],["'''",'\u1cdb'],['`','\u0952'],['OM','ॐ'],['AUM','ॐ'],['.a','ऽ'],['_',''],['||','॥'],['|','।'],['\\1','॑'],['\\2','॒'],['\\3','᳚']];
+const S={};let MAX=1;
+const put=(r,t)=>{S[r]=t;MAX=Math.max(MAX,r.length)};
+V.split(',').forEach(s=>{const[r,o,m]=s.split(' ');put(r,{k:'V',o,m:m==='-'?'':m})});
+C.split(',').forEach(s=>{const[r,o]=s.split(' ');put(r,{k:'C',o})});
+NK.forEach(([r,o])=>put(r,{k:'C',o:o+'\u093c'}));
+M.forEach(([r,o])=>put(r,{k:'M',o}));
+X.forEach(([r,o])=>put(r,{k:'X',o}));
+const HAL='\u094d',DIG='०१२३४५६७८९';
+function tr(text,sa){
+  let out='',pend=false,i=0;
+  const close=()=>{if(pend&&sa)out+=HAL;pend=false};
+  while(i<text.length){
+    let hit=false;
+    for(let n=Math.min(MAX,text.length-i);n>0;n--){
+      const t=S[text.substr(i,n)];
+      if(t){
+        if(t.k==='V'){out+=pend?t.m:t.o;pend=false}
+        else if(t.k==='C'){if(pend)out+=HAL;out+=t.o;pend=true}
+        else if(t.k==='M'){out+=t.o;pend=false}
+        else{close();out+=t.o}
+        i+=n;hit=true;break;
+      }
+    }
+    if(!hit){close();out+=text[i];i++}
+  }
+  close();return out;
+}
+if(typeof module!=='undefined')module.exports={tr};
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const st={ui:'android',theme:'',layout:'rom',view:'rom',mode:'hi',shift:0,msg:'',globe:true,dbl:true,panel:'',ved:'auto'};
+let roman='',out='';
+const sa=()=>st.mode==='sa';
+const IC={
+shift:f=>`<svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 4 3.5 13H8v6h8v-6h4.5z" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+lock:`<svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3 3.5 11H8v5h8v-5h4.5z" fill="currentColor"/><rect x="8" y="19" width="8" height="2.2" fill="currentColor"/></svg>`,
+back:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 5h11v14H9l-6-7z"/><path d="m12.5 9.5 5 5m0-5-5 5"/></svg>`,
+globe:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>`,
+enter:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 6v6H6m0 0 4-4m-4 4 4 4"/></svg>`,
+mic:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>`};
+const wordChar=c=>/[A-Za-z]/.test(c)||'~^_\\|'.includes(c)||((c==='.'||c==='\''||c==='`')&&roman!=='')||(/\d/.test(c)&&roman.endsWith('\\'));
+const plain=()=>/^[A-Za-z]+$/.test(roman);
+function best(){return plain()&&st.mode!=='en'?cands()[0]:tr(roman,sa())}
+function flush(){if(roman){const b=best();if(plain())learn(roman,b);out+=b;roman=''}}
+function press(c){
+  if(st.mode==='en')out+=c;
+  else if(wordChar(c))roman+=c;
+  else{flush();out+=c}
+  render();
+}
+function back(){
+  if(roman)roman=roman.slice(0,-1);else out=Array.from(out).slice(0,-1).join('');
+  render();
+}
+function enter(){flush();out+='\n';render()}
+const HAL2='\u094d';
+const MATRA={'आ':'ा','इ':'ि','ई':'ी','उ':'ु','ऊ':'ू','ऋ':'ृ','ए':'े','ऐ':'ै','ओ':'ो','औ':'ौ','ऑ':'ॉ','ऍ':'ॅ','अ':'','अं':'ं','अः':'ः','अँ':'ँ'};
+const isCons=c=>/[\u0915-\u0939\u0958-\u095f\u093c]/.test(c);
+const DOUBLE={'अ':'आ','इ':'ई','उ':'ऊ','ए':'ऐ','ओ':'औ','ऋ':'ॠ','ऌ':'ॡ','अं':'अः','क्':'ख्','ग्':'घ्','च्':'छ्','ज्':'झ्','ट्':'ठ्','ड्':'ढ्','त्':'थ्','द्':'ध्','प्':'फ्','ब्':'भ्','स्':'श्','श्':'ष्','ल्':'ळ्','न्':'ण्'};
+let lastDev={s:'',t:0,before:''};
+function devInsert(s){
+  if(s in MATRA){
+    const a=Array.from(out);
+    if(a.length>1&&a[a.length-1]===HAL2&&isCons(a[a.length-2])){a.pop();out=a.join('')+MATRA[s]}else out+=s;
+  }else out+=s;
+  render();
+}
+function devPress(s){
+  flush();
+  const now=Date.now();
+  if(st.dbl&&DOUBLE[s]&&lastDev.s===s&&now-lastDev.t<450){out=lastDev.before;lastDev.s='';devInsert(DOUBLE[s]);return}
+  lastDev={s,t:now,before:out};
+  devInsert(s);
+}
+function ins(s){flush();out+=s;render()}
+const DL={
+ base:[['औ','ऐ','ड्','ज्','ग्','र्','ह्','म्','ब्','द्'],['ओ','ए','उ','इ','अ','क्','त्','प्','ल्'],['अं','ञ्','ट्','च्','ण्','न्','स्'].map(x=>x)],
+ sh:[['ऋ','अँ','ढ्','झ्','घ्','य्','श्','ष्','भ्','ध्'],['ऑ','ऍ','ऊ','ई','आ','ख्','थ्','फ्','व्'],['अः','ङ्','ठ्','छ्','ळ्','ऽ','॰']]
+};
+const SYMV=['sym','sym2','dsp','ext','ved','dex'];
+const TABS=[['sym','१२३'],['sym2','#+='],['dsp','देव'],['ext','अन्य'],['ved','वैदिक'],['dex','और']];
+const cp=a=>a.map(c=>String.fromCodePoint(c));
+const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const SYMS={
+ sym:[[...'1234567890'],['@','#','₹','_','&','-','+','(',')','/'],['*','"',"'",':',';','!','?','%']],
+ sym2:[['“','”','‘','’','«','»','…','–','—','•'],['~','`','|','√','π','÷','×','¶','∆','^'],['£','€','¥','¢','°','=','{','}','[',']'],['©','®','™','✓','<','>','\\','§']],
+ dsp:[[...'०१२३४५६७८९'],['ऽ','ॐ','॰','।','॥','्','़','ँ','ं','ः'],['क्ष्','त्र्','ज्ञ्','श्र्','\u200d','\u200c']],
+ ext:[['ऌ','ॡ','ऴ','ऩ','ऱ','ऄ','ऎ','ऒ','ॲ','ॳ'],['ॅ','ॆ','ॉ','ॊ','ॏ','ॄ','ॢ','ॣ','ॕ','ॖ'],['क','ख','ग','ज','ड','ढ','फ','य'].map(c=>c+'\u093c'),['ॻ','ॼ','ॾ','ॿ','ॹ','ॺ','ॸ','ॷ','ॶ','ॵ'],cp([0x900,0x93A,0x93B,0x957,0x971,0x974,0x97D,0x94E])],
+ ved:[cp([0x951,0x952,0x953,0x954,0x1CDA,0x1CDB,0x1CDC,0x1CDD,0x1CDE,0x1CDF]),cp(rng(0x1CD0,0x1CD9)),cp(rng(0x1CE0,0x1CE8)),cp(rng(0x1CE9,0x1CF2)),cp([0x1CF3,0x1CF4,0x1CF5,0x1CF6,0x1CF7,0x1CF8,0x1CF9,0x1CFA,0xA8F3,0xA8F6])]
+};
+SYMS.dex=[cp(rng(0xA8E0,0xA8E9)),cp(rng(0xA8EA,0xA8F3)),cp(rng(0xA8F4,0xA8FD)),cp([0xA8FE,0xA8FF])];
+const lab=c=>c==='\u200d'?'ZWJ':c==='\u200c'?'ZWNJ':(/^\p{M}$/u.test(c)?'\u25cc'+c:c);
+const VB=cp([0x951,0x952,0x1cda,0x1cdb,0x1cd6,0x1cd5,0x1cd0,0x1cd1,0x1cd2,0x1cd3,0x1cd4,0x1cd7,0x1cd8,0x1cd9,0x1cdc,0x1cdd,0x1cde,0x1cdf,0x950,0x93d,0x964,0x965]);
+const vedOn=()=>st.ved==='on'||(st.ved==='auto'&&st.mode==='sa');
+function vedBar(){const d=document.createElement('div');d.className='vbar';VB.forEach(c=>d.append(mk(lab(c),'',()=>ins(c),{pop:lab(c),long:lab(c),onlong:()=>{}})));return d}
+/* keys */
+function ripple(k,e){
+  const r=k.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,s=document.createElement('span');
+  s.className='rip';s.style.width=s.style.height=d+'px';
+  s.style.left=(e.clientX-r.left-d/2)+'px';s.style.top=(e.clientY-r.top-d/2)+'px';
+  k.append(s);s.addEventListener('animationend',()=>s.remove());setTimeout(()=>s.remove(),700);
+}
+function popup(k,label){
+  const kb=$('kb'),a=k.getBoundingClientRect(),b=kb.getBoundingClientRect(),p=document.createElement('div');
+  p.className='pop';p.textContent=label;p.style.left=(a.left-b.left+a.width/2)+'px';p.style.top=(a.top-b.top+6)+'px';
+  kb.append(p);return p;
+}
+function mk(label,cls,fn,o={}){
+  const k=document.createElement('button');k.type='button';k.className='key '+(cls||'');
+  if(o.html)k.innerHTML=label;else k.textContent=label;
+  if(o.hint){const s=document.createElement('sup');s.textContent=o.hint;k.append(s)}
+  let timer=null,pop=null,rep=null,fired=false;
+  const end=()=>{clearTimeout(timer);clearInterval(rep);if(pop){const p=pop;setTimeout(()=>p.remove(),90);pop=null}};
+  k.addEventListener('pointerdown',e=>{
+    e.preventDefault();ripple(k,e);fired=false;
+    if(o.pop)pop=popup(k,o.pop);
+    if(o.long){timer=setTimeout(()=>{fired=true;if(pop){pop.textContent=o.long}o.onlong()},420)}
+    else{fn();if(o.repeat)timer=setTimeout(()=>{rep=setInterval(fn,55)},400)}
+  });
+  k.addEventListener('pointerup',()=>{if(o.long&&!fired){clearTimeout(timer);fn()}end()});
+  ['pointerleave','pointercancel'].forEach(t=>k.addEventListener(t,end));
+  k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}});
+  return k;
+}
+const ios=()=>st.ui==='ios';
+const modeName=()=>st.view==='dev'?'देवनागरी':st.mode==='en'?'English':st.mode==='sa'?'संस्कृत':'हिन्दी';
+function buildKb(){buildKbInner();syncDock()}
+function buildKbInner(){
+  const kb=$('kb');kb.textContent='';kb.classList.toggle('compact',SYMV.includes(st.view));
+  const row=(cls,keys)=>{const r=document.createElement('div');r.className='row '+cls;keys.forEach(x=>r.append(x));kb.append(r)};
+  const shiftKey=()=>mk(st.shift===2?IC.lock:IC.shift(st.shift===1),'fn'+(st.shift?' on':''),()=>{st.shift=(st.shift+1)%3;buildKb()},{html:1});
+  const bs=()=>mk(IC.back,'fn',back,{html:1,repeat:1});
+  const go=()=>mk(ios()?(st.view==='dev'?'रिटर्न':'return'):IC.enter,'ent',enter,{html:!ios()});
+  const toLayout=()=>{st.view=st.layout;buildKb()};
+  const globe=()=>mk(IC.globe,'fn',toggleLayout,{html:1});
+  const space=()=>mk(modeName(),'sp',()=>st.view==='dev'?devPress(' '):press(' '));
+  const bottom=(sym)=>{
+    const num=mk(sym?'ABC':(ios()?'123':'?123'),'fn',()=>{st.view=sym?st.layout:'sym';buildKb()});
+    const g=st.globe&&!ios()?[globe()]:[];
+    row('',ios()?[num,space(),go()]:[num,mk(',','',()=>press(',')),...g,space(),mk('.','',()=>st.view==='dev'?devPress('.'):press('.')),go()]);
+  };
+  if(SYMV.includes(st.view)){
+    row('',TABS.map(([v,l])=>mk(l,'tab'+(st.view===v?' on':''),()=>{st.view=v;buildKb()})));
+    const rows=SYMS[st.view].map(r=>r.map(c=>mk(lab(c),'dv',()=>ins(c),{pop:lab(c)})));
+    let bi=-1;SYMS[st.view].forEach((r,i)=>{if(r.length<=9)bi=i});
+    if(bi>=0)rows[bi].push(bs());
+    rows.forEach(r=>row('',r));
+    bottom(true);return;
+  }
+  if(vedOn())kb.append(vedBar());
+  if(st.view==='dev'){
+    const L=st.shift?DL.sh:DL.base;
+    const dk=s=>mk(s,'dv',()=>{devPress(s);if(st.shift===1){st.shift=0;buildKb()}},{pop:s,hint:st.dbl?DOUBLE[s]:undefined});
+    row('',L[0].map(dk));row('pad',L[1].map(dk));
+    row('',[shiftKey(),...L[2].map(dk),bs()]);
+    bottom(false);return;
+  }
+  const cap=c=>st.shift?c.toUpperCase():c;
+  const lk=(c,hint)=>{
+    const t=()=>{const ch=cap(c);if(st.shift===1){st.shift=0;buildKb()}press(ch)};
+    return hint&&!ios()?mk(cap(c),'',t,{pop:cap(c),hint,long:hint,onlong:()=>press(hint)}):mk(cap(c),'',t,{pop:cap(c)});
+  };
+  row('',[...'qwertyuiop'].map((c,i)=>lk(c,'1234567890'[i])));
+  row('pad',[...'asdfghjkl'].map(c=>lk(c)));
+  row('',[shiftKey(),...[...'zxcvbnm'].map(c=>lk(c)),bs()]);
+  bottom(false);
+}
+/* suggestions */
+const WL="namaste naam namaskaar dhanyavaad shukriyaa swaagat shubh subah raat din kaise kaisaa kyaa kyon kab kahaan kaun kitnaa nahiin haan Thiik achchhaa bahut thoRaa zyaadaa kam meraa merii hamaaraa tumhaaraa aapkaa aap tum ham vah yah ghar paanii khaanaa chaay dost parivaar maataa pitaa bhaaii bahan pyaar zindagii kaam bhaarat hindii saMskRRit bhaaShaa shabd likhnaa paRhnaa bolnaa jaanaa aanaa karnaa honaa chaahie kRRipayaa maaf shaanti vidyaa gyaan guru shiva raam kRRiShNa mitra samay aaj kal abhii phir lekin aur ke ki kii kaa hai hai.n thaa thii me.n se ko par".split(' ');
+const W=WL.map(r=>r.replace('kyon','kyo.n').replace('nahiin','nahii.n').replace(/^haan$/,'haa.N').replace('kahaan','kahaa.N'));
+const COMMON='namaste dhanyavaad Thiik kaise aap kyaa hai bahut shubh swaagat shukriyaa meraa kRRipayaa maaf aaj kal abhii phir lekin aur'.split(' ');
+const user=[];
+const norm=s=>s.toLowerCase().replace(/[.~^\\|_]/g,'').replace(/aa/g,'a').replace(/ii|ee/g,'i').replace(/uu|oo/g,'u');
+function learn(r,d){{if(!/^[A-Za-z]+$/.test(r))return;const i=user.findIndex(u=>u[1]===d);if(i>=0)user.splice(i,1);user.unshift([r,d]);if(user.length>60)user.pop()}}
+function cands(limit=12){
+  const n=norm(roman),L=[],add=x=>{if(x&&!L.includes(x))L.push(x)};
+  W.forEach(w=>norm(w)===n&&add(tr(w,sa())));
+  add(tr(roman,sa()));
+  user.forEach(([r,d])=>norm(r).startsWith(n)&&add(d));
+  W.forEach(w=>norm(w).startsWith(n)&&add(tr(w,sa())));
+  add(tr(roman,!sa()));
+  return L.slice(0,limit);
+}
+function idleWords(limit=30){const L=[];[...user.map(u=>u[1]),...COMMON.map(w=>tr(w.replace('kyon','kyo.n'),sa()))].forEach(x=>{if(!L.includes(x))L.push(x)});return L.slice(0,limit)}
+function pick(w){if(!w)return;if(roman){learn(roman,w);roman=''}out+=w+' ';render()}
+function setPanel(v){st.panel=v;buildKb();render()}
+function toggleLayout(){
+  flush();
+  if(st.layout==='dev'){st.layout='rom';st.mode='hi'}
+  else if(st.mode!=='en')st.mode='en';
+  else{st.layout='dev';st.mode='hi'}
+  st.view=st.layout;st.shift=0;refreshSeg();buildKb();render();
+}
+function refreshSeg(){Object.keys(SEG).forEach(seg)}
+const THEMES=['','light','dark'],THN={'':'सिस्टम',light:'हल्की',dark:'गहरी'};
+function syncDock(){
+  const open=!!st.panel;$('kb').hidden=open;$('panel').hidden=!open;
+  const bar=$('bar');bar.textContent='';bar.hidden=!(ios()&&!open&&(st.globe||SR));
+  if(!bar.hidden){
+    const g=document.createElement('button'),m=document.createElement('button');g.type=m.type='button';
+    if(st.globe){g.innerHTML=IC.globe;g.setAttribute('aria-label','लेआउट बदलें');g.onclick=toggleLayout}else g.style.visibility='hidden';
+    if(SR){m.innerHTML=IC.mic;m.setAttribute('aria-label','वॉयस टाइपिंग');m.onclick=voice}else m.style.visibility='hidden';
+    bar.append(g,m);
+  }
+  if(open)renderPanel();
+}
+function renderPanel(){
+  const p=$('panel');p.textContent='';
+  if(st.panel==='menu'){
+    const t=document.createElement('div');t.className='tiles';
+    const tile=(ic,l,sub,fn)=>{const b=document.createElement('button');b.type='button';b.className='tile';
+      b.innerHTML='<b></b><span></span><small></small>';b.children[0].textContent=ic;b.children[1].textContent=l;b.children[2].textContent=sub;b.onclick=fn;t.append(b)};
+    tile('⚙️','सेटिंग','',()=>{setPanel('');const d=document.querySelector('details');d.open=true;d.scrollIntoView({behavior:'smooth'})});
+    tile('🎨','शैली',st.ui==='ios'?'iOS':'Android',()=>{SEG['s-ui'][2](st.ui==='ios'?'android':'ios');refreshSeg()});
+    tile('🌗','थीम',THN[st.theme],()=>{SEG['s-theme'][2](THEMES[(THEMES.indexOf(st.theme)+1)%3]);refreshSeg();renderPanel()});
+    tile('⌨️','लेआउट',st.layout==='dev'?'देवनागरी':'रोमन',()=>{st.panel='';toggleLayout()});
+    tile('🕉️','वैदिक चिह्न','',()=>{st.panel='';st.view='ved';buildKb();render()});
+    tile('🔣','चिह्न','',()=>{st.panel='';st.view='sym';buildKb();render()});
+    tile('🈯','भाषा',{hi:'हिंदी',sa:'संस्कृत',en:'English'}[st.mode],()=>{flush();st.mode={hi:'sa',sa:'en',en:'hi'}[st.mode];refreshSeg();buildKb();render()});
+    tile('🌐','भाषा बटन',st.globe?'चालू':'बंद',()=>{st.globe=!st.globe;refreshSeg();buildKb();render()});
+    if(SR)tile('🎤','वॉयस','',()=>{setPanel('');voice()});
+    p.append(t);return;
+  }
+  const h=document.createElement('h3');h.textContent=roman?'सुझाव':(user.length?'हाल के और सामान्य शब्द':'सामान्य शब्द');p.append(h);
+  (roman?cands(30):idleWords(30)).forEach(w=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=w;b.onclick=()=>{pick(w);setPanel('')};p.append(b)});
+}
+/* strip */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function voice(){
+  const r=new SR();r.lang=st.mode==='en'?'en-IN':'hi-IN';
+  r.onresult=e=>{flush();out+=e.results[0][0].transcript+' ';st.msg='';render()};
+  r.onerror=()=>{st.msg='माइक की अनुमति नहीं मिली, वॉयस यहाँ नहीं चलेगा';render()};
+  st.msg='सुन रहा हूँ…';render();
+  try{r.start()}catch(e){r.onerror()}
+}
+const ICN={
+menu:`<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>`,
+close:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>`,
+exp:o=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${o?180:0}deg)"><path d="m6 9 6 6 6-6"/></svg>`};
+function renderStrip(){
+  const s=$('strip');s.textContent='';
+  const ib=(html,label,fn,on)=>{const b=document.createElement('button');b.type='button';b.className='ib';b.innerHTML=html;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',!!on);b.onclick=fn;return b};
+  const slot=(t,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className='slot '+(cls||'');b.textContent=t;if(fn)b.onclick=fn;else b.disabled=true;s.append(b)};
+  if(!ios())s.append(ib(st.panel==='menu'?ICN.close:ICN.menu,st.panel==='menu'?'मेन्यू बंद करें':'मेन्यू',()=>setPanel(st.panel==='menu'?'':'menu'),st.panel==='menu'));
+  if(roman){
+    const c=cands(3);
+    slot('“'+roman+'”','',()=>{out+=roman+' ';roman='';render()});
+    slot(c[0]||'','main',c[0]?()=>pick(c[0]):null);
+    slot(c[1]||'','',c[1]?()=>pick(c[1]):null);
+  }else if(st.msg)slot(st.msg,'idle',null);
+  else idleWords(3).forEach(w=>slot(w,'',()=>pick(w)));
+  s.append(ib(ICN.exp(st.panel==='sugg'),st.panel==='sugg'?'सुझाव समेटें':'सुझाव फैलाएँ',()=>setPanel(st.panel==='sugg'?'':'sugg'),st.panel==='sugg'));
+  if(SR&&!ios()){const m=document.createElement('button');m.type='button';m.className='mic';m.innerHTML=IC.mic;m.setAttribute('aria-label','वॉयस टाइपिंग');m.onclick=voice;s.append(m)}
+}
+function render(){
+  const o=$('out');o.textContent='';o.append(out);
+  if(roman){const u=document.createElement('u');u.textContent=tr(roman,sa());o.append(u)}
+  o.append(document.createElement('i'));
+  o.classList.toggle('empty',!out&&!roman);
+  renderStrip();if(st.panel==='sugg')renderPanel();
+}
+/* settings */
+const SEG={
+ 's-ui':[[['android','Android'],['ios','iOS']],()=>st.ui,v=>{st.ui=v;document.documentElement.dataset.ui=v;buildKb();render()}],
+ 's-theme':[[['','सिस्टम'],['light','हल्की'],['dark','गहरी']],()=>st.theme,v=>{st.theme=v;if(v)document.documentElement.dataset.theme=v;else document.documentElement.removeAttribute('data-theme')}],
+ 's-layout':[[['rom','रोमन'],['dev','देवनागरी']],()=>st.layout,v=>{flush();st.layout=v;st.view=v;st.shift=0;buildKb();render()}],
+ 's-mode':[[['hi','हिंदी'],['sa','संस्कृत'],['en','English']],()=>st.mode,v=>{flush();st.mode=v;buildKb();render()}],
+ 's-dbl':[[['1','चालू'],['0','बंद']],()=>st.dbl?'1':'0',v=>{st.dbl=v==='1';buildKb()}],
+ 's-ved':[[['auto','स्वचालित'],['on','दिखाएँ'],['off','छुपाएँ']],()=>st.ved,v=>{st.ved=v;buildKb();render()}],
+ 's-globe':[[['1','दिखाएँ'],['0','छुपाएँ']],()=>st.globe?'1':'0',v=>{st.globe=v==='1';buildKb();render()}]
+};
+function seg(id){
+  const [opts,get,set]=SEG[id],c=$(id);c.textContent='';
+  opts.forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.setAttribute('aria-pressed',get()===v);
+    b.onclick=()=>{set(v);Object.keys(SEG).forEach(seg)};c.append(b)});
+}
+document.documentElement.dataset.ui='android';
+['namaste ','bhaarat ','saMskRRita ','kshatriya ','Thiik hai ','agni\\1 '].forEach(t=>{
+  const b=document.createElement('button');b.type='button';b.textContent=t.trim();
+  b.onclick=()=>{if(st.mode==='en'){st.mode='hi'}if(st.layout==='dev'){st.layout='rom';st.view='rom'}buildKb();Object.keys(SEG).forEach(seg);for(const c of t)press(c)};$('ex').append(b);
+});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;
+  if(st.view==='dev')return;
+  if(e.key==='Backspace'){e.preventDefault();back()}
+  else if(e.key==='Enter'){e.preventDefault();enter()}
+  else if(e.key.length===1){e.preventDefault();press(e.key)}
+});
+Object.keys(SEG).forEach(seg);buildKb();render();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+*.iml
+.gradle/
+build/
+local.properties
+engine/target/
+app/src/main/jniLibs/
