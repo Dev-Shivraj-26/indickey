@@ -14,6 +14,7 @@ use jni::JNIEnv;
 
 const FLAG_STRICT: i32 = 1;
 const FLAG_DIGITS: i32 = 2;
+const MAX_USER_ENTRIES: usize = 5000;
 
 static USER: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
 
@@ -28,17 +29,20 @@ fn decode(flags: i32) -> (Mode, bool) {
     (mode, flags & FLAG_DIGITS != 0)
 }
 
-/// Remember that the user prefers `chosen` for the Roman word `roman`.
-pub fn learn(roman: &str, chosen: &str) {
+fn learn_into(user: &mut HashMap<String, String>, roman: &str, chosen: &str) {
     let key = roman.to_lowercase();
     if key.is_empty() || chosen.is_empty() || key == chosen {
         return;
     }
-    let mut u = user();
-    if u.len() > 5000 {
-        u.clear();
+    if !user.contains_key(&key) && user.len() >= MAX_USER_ENTRIES {
+        return;
     }
-    u.insert(key, chosen.to_string());
+    user.insert(key, chosen.to_string());
+}
+
+/// Remember that the user prefers `chosen` for the Roman word `roman`.
+pub fn learn(roman: &str, chosen: &str) {
+    learn_into(&mut user(), roman, chosen);
 }
 
 pub fn export_user() -> String {
@@ -150,5 +154,20 @@ mod tests {
     fn flags_select_mode_and_digits() {
         assert_eq!(translit_flags("rAm", FLAG_STRICT), "राम्");
         assert_eq!(translit_flags("kal 5 baje", FLAG_DIGITS), "कल ५ बजे");
+    }
+
+    #[test]
+    fn learning_at_capacity_preserves_existing_entries() {
+        let mut entries = HashMap::new();
+        for i in 0..MAX_USER_ENTRIES {
+            entries.insert(format!("word{i}"), format!("शब्द{i}"));
+        }
+
+        learn_into(&mut entries, "existing", "मौजूदा");
+        learn_into(&mut entries, "word0", "बदला");
+
+        assert_eq!(entries.len(), MAX_USER_ENTRIES);
+        assert_eq!(entries.get("word0").map(String::as_str), Some("बदला"));
+        assert!(!entries.contains_key("existing"));
     }
 }
