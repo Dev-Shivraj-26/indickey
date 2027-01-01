@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun EmojiPanel(st: KbState, a: KbActions, c: Pal) {
+fun EmojiPanel(st: KbState, a: KbActions, c: KbColors) {
     var cat by remember { mutableIntStateOf(0) }
     val cats = PanelData.emojiCats
     val list = if (cat == -1) st.recents else cats[cat].second
@@ -41,7 +41,7 @@ fun EmojiPanel(st: KbState, a: KbActions, c: Pal) {
 }
 
 @Composable
-fun VedicPanel(st: KbState, a: KbActions, c: Pal) {
+fun VedicPanel(st: KbState, a: KbActions, c: KbColors) {
     Column {
         Text(
             "वैदिक चिह्न: पहले अक्षर लिखें, फिर चिह्न दबाएँ",
