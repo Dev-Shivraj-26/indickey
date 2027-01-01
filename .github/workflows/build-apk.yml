@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -43,3 +46,15 @@ jobs:
           name: IndicKeyboard-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      # Rolling release: the Releases page always carries the newest APK.
+      - name: Publish APK to Releases (latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk IndicKeyboard-debug.apk
+          gh release delete latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create latest IndicKeyboard-debug.apk \
+            --title "Indic Keyboard (latest build)" \
+            --notes "main का नया बिल्ड (${GITHUB_SHA:0:7})। Assets से IndicKeyboard-debug.apk डाउनलोड करें।" \
+            --latest

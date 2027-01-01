@@ -12,5 +12,7 @@ build_rust.sh  runs cargo test and builds the .so files into app/src/main/jniLib
 
 Build: ./build_rust.sh, then open this folder in Android Studio and Run.
 
+Ready APK: https://github.com/Dev-Shivraj-26/indickey/releases/latest — every push to main builds it in the cloud and updates this release.
+
 web-demo/index.html   browser demo of the keyboard (open it in any browser; can be hosted with GitHub Pages)
 push.sh               helper to push this folder to GitHub from Termux: sh push.sh <repo-url>
